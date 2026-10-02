@@ -1,0 +1,8 @@
+{
+  "name": "Remix ossify.AI",
+  "description": "Osteoporosis X-ray density loss analysis with visual overlays, T-score estimation, historical scan tracking, and AI diagnostic reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
