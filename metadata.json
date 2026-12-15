@@ -1,5 +1,5 @@
 {
-  "name": "Remix ossify.AI",
+  "name": "ossify.AI",
   "description": "Osteoporosis X-ray density loss analysis with visual overlays, T-score estimation, historical scan tracking, and AI diagnostic reports.",
   "requestFramePermissions": [],
   "majorCapabilities": [
