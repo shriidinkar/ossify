@@ -57,15 +57,6 @@ import { UpdatePatientModal } from './components/UpdatePatientModal';
 
 export default function App() {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<string>('login');
-  const [apiStatus, setApiStatus] = useState<'connected' | 'error' | 'loading'>('connected');
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
-  const [isDoctorModalOpen, setIsDoctorModalOpen] = useState<boolean>(false);
-  const [isDoctorProfileModalOpen, setIsDoctorProfileModalOpen] = useState<boolean>(false);
-  const [isUpdatePatientModalOpen, setIsUpdatePatientModalOpen] = useState<boolean>(false);
-  const [patientToUpdate, setPatientToUpdate] = useState<PatientProfile | null>(null);
-
-  // Authenticated doctor state
   const [currentDoctor, setCurrentDoctor] = useState<DoctorProfile | null>(() => {
     try {
       const stored = localStorage.getItem('osteo_doctor_session');
@@ -74,6 +65,20 @@ export default function App() {
       return null;
     }
   });
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    try {
+      const stored = localStorage.getItem('osteo_doctor_session');
+      return stored ? 'studio' : 'login';
+    } catch {
+      return 'login';
+    }
+  });
+  const [apiStatus, setApiStatus] = useState<'connected' | 'error' | 'loading'>('connected');
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  const [isDoctorModalOpen, setIsDoctorModalOpen] = useState<boolean>(false);
+  const [isDoctorProfileModalOpen, setIsDoctorProfileModalOpen] = useState<boolean>(false);
+  const [isUpdatePatientModalOpen, setIsUpdatePatientModalOpen] = useState<boolean>(false);
+  const [patientToUpdate, setPatientToUpdate] = useState<PatientProfile | null>(null);
 
   // Clinical & database state
   const [patients, setPatients] = useState<PatientProfile[]>([]);
@@ -189,12 +194,36 @@ export default function App() {
     }
   };
 
-  // Fetch batch images when active patient changes
+  // Fetch batch images and saved analyses when active patient changes
   useEffect(() => {
     if (activePatient?.patientId) {
       fetchPatientImages(activePatient.patientId);
+      fetchPatientAnalysis(activePatient.patientId);
     }
   }, [activePatient?.patientId]);
+
+  const fetchPatientAnalysis = async (pid: string, imageId?: string) => {
+    try {
+      const url = imageId 
+        ? `/api/v1/image-analyses?patientId=${encodeURIComponent(pid)}&imageId=${encodeURIComponent(imageId)}`
+        : `/api/v1/image-analyses?patientId=${encodeURIComponent(pid)}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.data && data.data.length > 0) {
+          const latest = data.data[0];
+          if (latest.analysis) {
+            setActiveAnalysis(latest.analysis);
+            if (latest.analysis.bodyRegion) {
+              setBodyRegion(latest.analysis.bodyRegion);
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Failed to fetch patient analysis:', err);
+    }
+  };
 
   const fetchPatientImages = async (pid: string) => {
     try {
@@ -401,6 +430,10 @@ export default function App() {
       // ignore
     }
 
+    // Refresh database state from Supabase
+    fetchHealthAndDb();
+    fetchFeedbacks();
+
     setStatusMessage(`Welcome back, ${doc.name}! Clinical session verified.`);
     setActiveTab('studio');
     setTimeout(() => setStatusMessage(null), 4000);
@@ -419,11 +452,11 @@ export default function App() {
   };
 
   const handleSelectPatientId = async (pid: string) => {
-    setActiveAnalysis(null);
     const found = patients.find(p => p.patientId === pid);
     if (found) {
       setActivePatient(found);
       fetchPatientImages(pid);
+      fetchPatientAnalysis(pid);
     } else {
       try {
         const res = await fetch(`/api/v1/patients/${pid}`);
@@ -432,6 +465,7 @@ export default function App() {
           if (data.data) {
             setActivePatient(data.data);
             fetchPatientImages(pid);
+            fetchPatientAnalysis(pid);
           }
         }
       } catch (err) {
