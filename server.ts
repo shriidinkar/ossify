@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import dotenv from 'dotenv';
+import fs from 'fs';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
@@ -141,26 +143,65 @@ class PostgresDatabase {
   private inMemoryMedgemmaDoctorFeedback: Map<string, DoctorFeedback> = new Map();
   private inMemoryBugReports: Map<string, DoctorBugReport> = new Map();
 
+  private isValidPgUri(uri?: string): boolean {
+    if (!uri) return false;
+    const trimmed = uri.trim();
+    if (!trimmed || trimmed.includes('[YOUR-PASSWORD]') || trimmed.includes('MY_')) return false;
+    try {
+      const parsed = new URL(trimmed);
+      const isPgProtocol = parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:';
+      const hasValidHost = Boolean(parsed.hostname) && (parsed.hostname.includes('.') || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+      return isPgProtocol && hasValidHost;
+    } catch {
+      return false;
+    }
+  }
+
   constructor() {
-    const connectionString = process.env.DATABASE_URL;
-    if (connectionString) {
+    let rawConnectionString = process.env.DATABASE_URL?.trim();
+    // If runtime env var is missing or invalid, check local .env file
+    if (!this.isValidPgUri(rawConnectionString)) {
       try {
-        const isSsl = connectionString.includes('sslmode=require') || 
-                      connectionString.includes('supabase') || 
-                      connectionString.includes('pooler') ||
-                      connectionString.includes('amazonaws.com') ||
-                      connectionString.includes('neon.tech');
-        this.pool = new Pool({
+        const envPath = path.join(process.cwd(), '.env');
+        if (fs.existsSync(envPath)) {
+          const parsedEnv = dotenv.parse(fs.readFileSync(envPath));
+          if (this.isValidPgUri(parsedEnv.DATABASE_URL)) {
+            rawConnectionString = parsedEnv.DATABASE_URL.trim();
+            process.env.DATABASE_URL = rawConnectionString;
+          }
+          if (parsedEnv.SUPABASE_URL && !process.env.SUPABASE_URL) process.env.SUPABASE_URL = parsedEnv.SUPABASE_URL;
+          if (parsedEnv.SUPABASE_SECRET_KEY && !process.env.SUPABASE_SECRET_KEY) process.env.SUPABASE_SECRET_KEY = parsedEnv.SUPABASE_SECRET_KEY;
+        }
+      } catch {
+        // ignore .env read errors
+      }
+    }
+
+    if (rawConnectionString && this.isValidPgUri(rawConnectionString)) {
+      try {
+        const isSsl = rawConnectionString.includes('sslmode=require') || 
+                      rawConnectionString.includes('supabase') || 
+                      rawConnectionString.includes('pooler') ||
+                      rawConnectionString.includes('amazonaws.com') ||
+                      rawConnectionString.includes('neon.tech');
+        // Strip sslmode=require so pg v8.23 doesn't override ssl: { rejectUnauthorized: false }
+        const connectionString = isSsl
+          ? rawConnectionString.replace(/([?&])sslmode=[^&]+(&|$)/, (_, p1, p2) => (p2 === '&' ? p1 : '')).replace(/[?&]$/, '')
+          : rawConnectionString;
+        const candidatePool = new Pool({
           connectionString,
           ssl: isSsl ? { rejectUnauthorized: false } : undefined,
           connectionTimeoutMillis: 10000
         });
-        this.initDb();
+        candidatePool.on('error', (err) => {
+          console.log('PostgreSQL pool idle error (falling back to in-memory store):', err?.message || err);
+        });
+        this.initDb(candidatePool);
       } catch (err) {
-        console.warn('PostgreSQL connection failed, using in-memory store:', err);
+        console.log('PostgreSQL setup error, using active in-memory relational store:', err);
       }
     } else {
-      console.log('PostgreSQL DATABASE_URL not set; using active in-memory relational store');
+      console.log('PostgreSQL DATABASE_URL not configured; using active in-memory relational store');
     }
     this.seedDefaultDoctors();
     this.seedDefaultBugReports();
@@ -331,10 +372,9 @@ class PostgresDatabase {
     }
   }
 
-  private async initDb() {
-    if (!this.pool) return;
+  private async initDb(candidatePool: pg.Pool) {
     try {
-      await this.pool.query(`
+      await candidatePool.query(`
         -- 1. Doctors Table
         CREATE TABLE IF NOT EXISTS doctors (
           doctor_id VARCHAR(64) PRIMARY KEY,
@@ -545,9 +585,35 @@ class PostgresDatabase {
         ALTER TABLE doctor_feedbacks ADD COLUMN IF NOT EXISTS audit_trail_hash VARCHAR(128);
         ALTER TABLE doctor_feedbacks ADD COLUMN IF NOT EXISTS gcs_audit_uri TEXT;
       `);
+      // Seed default doctors into PostgreSQL if missing
+      for (const doc of this.inMemoryDoctors.values()) {
+        await candidatePool.query(
+          `INSERT INTO doctors (doctor_id, name, title, department, email, phone, image_url, experience_years, patient_count, passcode)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           ON CONFLICT (doctor_id) DO NOTHING`,
+          [
+            doc.doctorId,
+            doc.name,
+            doc.title,
+            doc.department || 'Department of Radiology & Orthopedics',
+            doc.email || 'doctor@hospital.org',
+            doc.phone || '+1 (555) 019-2834',
+            doc.imageUrl || null,
+            doc.experienceYears || 5,
+            doc.patientCount || 0,
+            doc.passcode || 'DOC2026'
+          ]
+        );
+      }
+
+      this.pool = candidatePool;
       console.log('PostgreSQL relational tables (doctors, patients, patient_xray_scans, patient_images, patient_blood_work, image_analyses, doctor_feedbacks, doctor_model_feedbacks, doctor_bug_reports) successfully verified with GCS storage links.');
-    } catch (err) {
-      console.error('Error initializing PostgreSQL tables:', err);
+    } catch (err: any) {
+      console.log('PostgreSQL unavailable (using active in-memory relational store):', err?.message || err);
+      try {
+        await candidatePool.end().catch(() => {});
+      } catch {}
+      this.pool = null;
     }
   }
 

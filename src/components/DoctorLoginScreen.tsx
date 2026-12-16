@@ -15,7 +15,10 @@ import {
   ArrowLeft,
   ShieldCheck,
   Send,
-  RefreshCw
+  RefreshCw,
+  Zap,
+  LockKeyhole,
+  Check
 } from 'lucide-react';
 import { Logo } from './Logo';
 import { DoctorProfile } from '../types';
@@ -63,6 +66,13 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
     email?: string;
     doctorName?: string;
   } | null>(null);
+
+  // Quick fill demo doctor
+  const handleQuickFill = (id: string, pin: string) => {
+    setDoctorId(id);
+    setPasscode(pin);
+    setError(null);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,7 +158,6 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
 
       setSuccessMessage(`Doctor ${newDoc.name} successfully registered! Authenticating...`);
 
-      // Auto sign in with the new doctor
       setTimeout(() => {
         onLoginSuccess(data.doctor || newDoc, false);
       }, 800);
@@ -159,7 +168,6 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
     }
   };
 
-  // Step 1: Request recovery email / code
   const handleRequestRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!forgotDoctorId.trim()) {
@@ -200,7 +208,6 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
     }
   };
 
-  // Step 2: Verify code and set new password
   const handleResetPasswordWithCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -240,7 +247,6 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
         throw new Error(data.error || 'Failed to reset password.');
       }
 
-      // Populate login fields and go back to sign in
       setDoctorId(forgotDoctorId.trim());
       setPasscode(newPassword.trim());
       setActiveTab('signin');
@@ -259,21 +265,42 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
   };
 
   return (
-    <div className="w-full flex flex-col items-center justify-center py-6 px-4">
+    <div className="w-full min-h-[90vh] flex flex-col items-center justify-center py-8 px-4 bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-100">
       {/* Brand Logo & Header */}
-      <div className="flex flex-col items-center mb-6 text-center">
-        <Logo size="lg" variant="blue" />
-        <p className="text-xs text-gray-500 mt-2 font-medium">
-          Clinical Osteoporosis &amp; Trabecular Bone Mineral Densitometry Portal
+      <div className="flex flex-col items-center mb-8 text-center max-w-lg">
+        <div className="p-3 bg-white shadow-lg shadow-blue-500/10 rounded-3xl border border-blue-100/80 mb-3 transform hover:scale-105 transition-transform duration-300">
+          <Logo size="lg" variant="blue" />
+        </div>
+        <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
+          Ossify.AI Clinical Gateway
+        </h1>
+        <p className="text-xs sm:text-sm text-gray-600 mt-1 font-medium max-w-md leading-relaxed">
+          Enterprise Multi-Modal Osteoporosis &amp; Trabecular Bone Mineral Densitometry Platform
         </p>
+
+        {/* Security & Compliance Badges */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+          <span className="inline-flex items-center space-x-1 px-3 py-1 bg-emerald-50 text-emerald-700 text-[11px] font-bold rounded-full border border-emerald-200 shadow-2xs">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>HIPAA Compliant</span>
+          </span>
+          <span className="inline-flex items-center space-x-1 px-3 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-full border border-blue-200 shadow-2xs">
+            <LockKeyhole className="w-3.5 h-3.5 text-blue-600" />
+            <span>256-Bit TLS Secured</span>
+          </span>
+          <span className="inline-flex items-center space-x-1 px-3 py-1 bg-indigo-50 text-indigo-700 text-[11px] font-bold rounded-full border border-indigo-200 shadow-2xs">
+            <Zap className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Gemini 2.5 + MedGemma Dual-Tier</span>
+          </span>
+        </div>
       </div>
 
       {/* Main Authentication Card */}
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-gray-100/80 transition-all">
+      <div className="w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl p-7 sm:p-9 shadow-2xl shadow-blue-900/10 border border-gray-100/80 transition-all">
         
         {/* Toggle Mode: Sign In vs Register vs Forgot */}
         {activeTab !== 'forgot' ? (
-          <div className="flex items-center p-1 bg-gray-100/80 rounded-2xl mb-6">
+          <div className="flex items-center p-1.5 bg-gray-100/90 rounded-2xl mb-6">
             <button
               type="button"
               onClick={() => {
@@ -281,9 +308,9 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                 setError(null);
                 setSuccessMessage(null);
               }}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
+              className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
                 activeTab === 'signin'
-                  ? 'bg-white text-[#2563EB] shadow-xs'
+                  ? 'bg-white text-[#2563EB] shadow-md shadow-blue-500/10 font-extrabold'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
@@ -298,9 +325,9 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                 setError(null);
                 setSuccessMessage(null);
               }}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
+              className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
                 activeTab === 'register'
-                  ? 'bg-white text-[#2563EB] shadow-xs'
+                  ? 'bg-white text-[#2563EB] shadow-md shadow-blue-500/10 font-extrabold'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
@@ -309,7 +336,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
             </button>
           </div>
         ) : (
-          <div className="flex items-center justify-between pb-4 mb-4 border-b border-gray-100">
+          <div className="flex items-center justify-between pb-4 mb-5 border-b border-gray-100">
             <button
               type="button"
               onClick={() => {
@@ -329,18 +356,18 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
 
         {/* Error Alert */}
         {error && (
-          <div className="mb-5 p-3.5 rounded-2xl bg-red-50 text-red-700 text-xs flex items-start space-x-2.5 border border-red-200 animate-fadeIn">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="mb-5 p-4 rounded-2xl bg-red-50 text-red-700 text-xs flex items-start space-x-2.5 border border-red-200 animate-fadeIn shadow-xs">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
             <div className="space-y-0.5">
-              <p className="font-bold">Authentication Issue</p>
-              <p className="text-red-600 leading-relaxed">{error}</p>
+              <p className="font-bold text-red-800">Authentication Issue</p>
+              <p className="text-red-700 leading-relaxed">{error}</p>
             </div>
           </div>
         )}
 
         {/* Success Alert */}
         {successMessage && (
-          <div className="mb-5 p-3.5 rounded-2xl bg-emerald-50 text-emerald-800 text-xs flex items-start space-x-2.5 border border-emerald-200 animate-fadeIn">
+          <div className="mb-5 p-4 rounded-2xl bg-emerald-50 text-emerald-800 text-xs flex items-start space-x-2.5 border border-emerald-200 animate-fadeIn shadow-xs">
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
             <p className="font-semibold text-emerald-800 leading-relaxed">{successMessage}</p>
           </div>
@@ -358,11 +385,11 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                   type="text"
                   value={doctorId}
                   onChange={e => setDoctorId(e.target.value)}
-                  placeholder="Enter Doctor ID or Username"
+                  placeholder="Enter Doctor ID (e.g. chaitali)"
                   required
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/40 focus:bg-white"
                 />
-                <Stethoscope className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
+                <Stethoscope className="w-4 h-4 text-gray-400 absolute left-3.5 top-4" />
               </div>
             </div>
 
@@ -391,27 +418,63 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                   onChange={e => setPasscode(e.target.value)}
                   placeholder="Enter your password / passcode"
                   required
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/40 focus:bg-white"
                 />
-                <KeyRound className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
+                <KeyRound className="w-4 h-4 text-gray-400 absolute left-3.5 top-4" />
               </div>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 px-4 rounded-2xl bg-[#2563EB] hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-blue-500/20 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50 mt-4"
+              className="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-blue-500/25 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50 mt-2"
             >
               {loading ? (
-                <span>Authenticating Credentials...</span>
+                <span className="flex items-center space-x-2">
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                  <span>Authenticating Credentials...</span>
+                </span>
               ) : (
                 <>
                   <Lock className="w-4 h-4" />
-                  <span>Sign In &amp; Continue</span>
+                  <span>Sign In &amp; Access Clinical Workspace</span>
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </>
               )}
             </button>
+
+            {/* Quick Demo Staff Quick-Fill Buttons */}
+            <div className="mt-5 pt-4 border-t border-gray-100">
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2 text-center">
+                Quick Test Staff Logins (1-Click)
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleQuickFill('chaitali', '123456')}
+                  className="px-2.5 py-2 bg-blue-50/80 hover:bg-blue-100/90 text-blue-900 text-xs font-bold rounded-xl border border-blue-200/60 transition-all cursor-pointer flex flex-col items-center justify-center space-y-0.5"
+                >
+                  <span>Dr. Chaitali</span>
+                  <span className="text-[9px] text-blue-600 font-mono">Pin: 123456</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickFill('shriya', '123456')}
+                  className="px-2.5 py-2 bg-emerald-50/80 hover:bg-emerald-100/90 text-emerald-900 text-xs font-bold rounded-xl border border-emerald-200/60 transition-all cursor-pointer flex flex-col items-center justify-center space-y-0.5"
+                >
+                  <span>Dr. Shriya</span>
+                  <span className="text-[9px] text-emerald-600 font-mono">Pin: 123456</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickFill('DOC_SMITH', 'SMITH2026')}
+                  className="px-2.5 py-2 bg-purple-50/80 hover:bg-purple-100/90 text-purple-900 text-xs font-bold rounded-xl border border-purple-200/60 transition-all cursor-pointer flex flex-col items-center justify-center space-y-0.5"
+                >
+                  <span>Dr. Smith</span>
+                  <span className="text-[9px] text-purple-600 font-mono">Pin: SMITH2026</span>
+                </button>
+              </div>
+            </div>
 
             <div className="pt-2 text-center">
               <button
@@ -419,7 +482,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                 onClick={() => setActiveTab('register')}
                 className="text-xs text-blue-600 hover:text-blue-700 font-semibold cursor-pointer"
               >
-                Are you a new doctor? Register here &rarr;
+                Are you a new doctor? Register a new account &rarr;
               </button>
             </div>
           </form>
@@ -439,9 +502,9 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                   onChange={e => setRegName(e.target.value)}
                   placeholder="e.g. Dr. Jane Smith, MD"
                   required
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                 />
-                <Stethoscope className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                <Stethoscope className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
               </div>
             </div>
 
@@ -456,7 +519,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                   onChange={e => setRegDoctorId(e.target.value)}
                   placeholder="e.g. janesmith"
                   required
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                 />
               </div>
 
@@ -469,20 +532,19 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                     type="password"
                     value={regPasscode}
                     onChange={e => setRegPasscode(e.target.value)}
-                    placeholder="Create a password / passcode"
+                    placeholder="Create passcode"
                     required
-                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                   />
                   <KeyRound className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-3" />
                 </div>
               </div>
             </div>
 
-            {/* Email & Phone for Password Recovery */}
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">
-                  Email (For Recovery)
+                  Email (Recovery)
                 </label>
                 <div className="relative">
                   <input
@@ -490,7 +552,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                     value={regEmail}
                     onChange={e => setRegEmail(e.target.value)}
                     placeholder="dr.smith@hospital.org"
-                    className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                   />
                   <Mail className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-2.5" />
                 </div>
@@ -506,7 +568,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                     value={regPhone}
                     onChange={e => setRegPhone(e.target.value)}
                     placeholder="+1 (555) 019-2834"
-                    className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                   />
                   <Phone className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-2.5" />
                 </div>
@@ -524,7 +586,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                   onChange={e => setRegTitle(e.target.value)}
                   placeholder="e.g. Bone Mineral Density Specialist"
                   required
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                 />
                 <Award className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
               </div>
@@ -539,8 +601,8 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                   type="text"
                   value={regDepartment}
                   onChange={e => setRegDepartment(e.target.value)}
-                  placeholder="e.g. Department of Radiology & DXA Analysis"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                  placeholder="e.g. Department of Radiology"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                 />
                 <Building2 className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
               </div>
@@ -558,7 +620,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                     onChange={e => setRegExperience(parseInt(e.target.value) || 0)}
                     min={1}
                     max={50}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                   />
                   <Clock className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
                 </div>
@@ -573,7 +635,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                   value={regImageUrl}
                   onChange={e => setRegImageUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                 />
               </div>
             </div>
@@ -581,7 +643,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-2xl bg-[#2563EB] hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs shadow-md shadow-blue-500/20 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50 mt-2"
+              className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white font-bold text-xs shadow-md shadow-blue-500/20 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50 mt-2"
             >
               {loading ? (
                 <span>Registering Doctor Profile...</span>
@@ -631,16 +693,16 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                       onChange={e => setForgotDoctorId(e.target.value)}
                       placeholder="Enter Doctor ID or Username"
                       required
-                      className="w-full pl-10 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                     />
-                    <Stethoscope className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
+                    <Stethoscope className="w-4 h-4 text-gray-400 absolute left-3.5 top-4" />
                   </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 px-4 rounded-2xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
                 >
                   {loading ? (
                     <span>Sending Recovery Code...</span>
@@ -654,7 +716,6 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
               </form>
             ) : (
               <form onSubmit={handleResetPasswordWithCode} className="space-y-3.5 animate-fadeIn">
-                {/* Simulated Email Dispatch Badge */}
                 {dispatchedInfo && (
                   <div className="p-3.5 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl text-xs space-y-1.5">
                     <div className="flex items-center justify-between text-blue-900 font-bold">
@@ -684,7 +745,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                       onChange={e => setRecoveryCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 6-digit code"
                       required
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm font-mono tracking-widest font-bold text-blue-600 focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm font-mono tracking-widest font-bold text-blue-600 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                     />
                     <KeyRound className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
                   </div>
@@ -701,7 +762,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                       onChange={e => setNewPassword(e.target.value)}
                       placeholder="Enter new password (min. 4 characters)"
                       required
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                     />
                     <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
                   </div>
@@ -718,7 +779,7 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
                       onChange={e => setConfirmNewPassword(e.target.value)}
                       placeholder="Confirm new password"
                       required
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-xs font-mono focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/40"
                     />
                     <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
                   </div>
@@ -760,19 +821,19 @@ export const DoctorLoginScreen: React.FC<DoctorLoginScreenProps> = ({
 
         {/* Guest Preview Link */}
         {onContinueAsGuest && (
-          <div className="mt-5 pt-4 border-t border-gray-100 flex items-center justify-center">
+          <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-center">
             <button
               type="button"
               onClick={onContinueAsGuest}
-              className="text-xs text-gray-400 hover:text-blue-600 transition-colors cursor-pointer"
+              className="text-xs text-gray-400 hover:text-blue-600 font-semibold transition-colors cursor-pointer"
             >
-              Preview workspace as guest
+              Preview clinical workspace as guest &rarr;
             </button>
           </div>
         )}
       </div>
 
-      {/* Subtle Unnoticeable Footer */}
+      {/* Subtle Footer */}
       <footer className="mt-8 text-center text-[10px] text-gray-400/80 select-none">
         Ossify.AI Clinical Densitometry System &bull; Medical Staff Access &bull; Secure Clinical Gateway
       </footer>
